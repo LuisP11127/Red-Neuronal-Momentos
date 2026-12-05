@@ -58,6 +58,7 @@ class Resultado:
     dias_hasta_50: Optional[int] = None
     dias_vistos: int = 0  # días de la ventana ya transcurridos con datos
     estado: str = "pendiente"
+    cierre_1d: Optional[float] = None
 
     def pct(self, precio: Optional[float]) -> Optional[float]:
         return None if precio is None or not self.referencia else (precio / self.referencia - 1) * 100

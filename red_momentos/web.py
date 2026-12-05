@@ -76,8 +76,8 @@ def construir(destino: Path, predicciones: Path = PREDICCIONES, resultados_csv: 
     for (fecha, nombre), fila in aciertos.leer_csv(resultados_csv).items():
         if (fecha, nombre) in predichas:
             resultados[f"{fecha}|{nombre}"] = {"estado": fila["estado"], "referencia": fila["precio"],
-                                               **{k: fila[k] for k in ("pct_maximo", "pct_minimo", "dias_hasta_50",
-                                                                         "dias_vistos")}}
+                                               **{k: fila.get(k, "") for k in ("pct_maximo", "pct_minimo", "pct_1d",
+                                                                               "dias_hasta_50", "dias_vistos")}}
     datos = {"generado": (ahora or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"),
              "dias": dias, "resultados": resultados, "estrellas": estrellas(raiz_listas), "modelo": _modelo(modelo)}
     destino.mkdir(parents=True, exist_ok=True)

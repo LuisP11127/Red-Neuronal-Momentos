@@ -38,11 +38,16 @@ PASO = DURACION[INTERVALO]
 DIA_MS = DURACION["1d"]
 VENTANA = etiquetas.VENTANA
 COLUMNAS = ["fecha", "moneda", "mercado", "simbolo", "mostrada", "hora", "precio", "maximo", "pct_maximo", "minimo",
-            "pct_minimo", "dias_hasta_50", "dias_vistos", "estado"]
+            "pct_minimo", "pct_1d", "dias_hasta_50", "dias_vistos", "estado"]
 
 
 def hora_ms(texto: str) -> int:
     return int(datetime.fromisoformat(texto.replace("Z", "+00:00")).timestamp() * 1000)
+
+
+def cierre_1d_ms(desde: int) -> int:
+    """Cierre (00:00 UTC) de la vela diaria en curso en el instante ``desde`` (milisegundos)."""
+    return (desde // DIA_MS + 1) * DIA_MS
 
 
 def evaluar(precio: float, desde: int, velas: dict[int, Vela], cubierto: int) -> etiquetas.Resultado:
@@ -63,6 +68,9 @@ def evaluar(precio: float, desde: int, velas: dict[int, Vela], cubierto: int) ->
         r.minimo = vela.low if r.minimo is None else min(r.minimo, vela.low)
         if r.dias_hasta_50 is None and vela.high >= meta:
             r.dias_hasta_50 = (apertura - desde) // DIA_MS + 1
+    ultima_1d = cierre_1d_ms(desde) - PASO
+    if ultima_1d <= cubierto and (vela_1d := velas.get(ultima_1d)) is not None:
+        r.cierre_1d = vela_1d.close
     r.dias_vistos = min(VENTANA, max(0, (min(cubierto + PASO, fin) - desde) // DIA_MS))
     if r.dias_hasta_50 is not None:
         r.estado = "llego"
@@ -100,7 +108,7 @@ def calcular(candidatas: list[dict], binance: Binance, anteriores: dict[tuple[st
         desde = hora_ms(c["hora"])
         previa = anteriores.get(clave)
         if (previa and previa.get("estado") in etiquetas.FINALES and previa.get("hora") == c["hora"]
-                and desde + (VENTANA + 1) * DIA_MS <= ahora):
+                and "pct_1d" in previa and desde + (VENTANA + 1) * DIA_MS <= ahora):
             filas[clave] = {**previa, "mostrada": c["mostrada"]}
         else:
             por_par[(c["mercado"], c["simbolo"])].append(c)
@@ -117,12 +125,15 @@ def calcular(candidatas: list[dict], binance: Binance, anteriores: dict[tuple[st
     with ThreadPoolExecutor(max_workers=hilos) as pool:
         for par, velas, cubierto in pool.map(descargar, sorted(por_par)):
             for c in por_par[par]:
-                r = evaluar(float(c["precio"]), hora_ms(c["hora"]), velas, cubierto)
+                desde = hora_ms(c["hora"])
+                r = evaluar(float(c["precio"]), desde, velas, cubierto)
+                cierre_1d = r.cierre_1d if cierre_1d_ms(desde) <= ahora else None
                 filas[(c["fecha"], c["moneda"])] = {
                     **{k: str(c[k]) for k in ("fecha", "moneda", "mercado", "simbolo", "mostrada", "hora")},
                     "precio": etiquetas._num(r.referencia), "maximo": etiquetas._num(r.maximo),
                     "pct_maximo": etiquetas._num(r.pct(r.maximo), 2), "minimo": etiquetas._num(r.minimo),
                     "pct_minimo": etiquetas._num(r.pct(r.minimo), 2),
+                    "pct_1d": etiquetas._num(r.pct(cierre_1d), 2),
                     "dias_hasta_50": "" if r.dias_hasta_50 is None else str(r.dias_hasta_50),
                     "dias_vistos": str(r.dias_vistos), "estado": r.estado,
                 }
