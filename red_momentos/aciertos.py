@@ -127,6 +127,8 @@ def calcular(candidatas: list[dict], binance: Binance, anteriores: dict[tuple[st
             for c in por_par[par]:
                 desde = hora_ms(c["hora"])
                 r = evaluar(float(c["precio"]), desde, velas, cubierto)
+                # La API puede devolver la vela de 15 minutos que aún no cerró: hasta que pase el cierre de la
+                # vela 1D, su precio no es el cierre.
                 cierre_1d = r.cierre_1d if cierre_1d_ms(desde) <= ahora else None
                 filas[(c["fecha"], c["moneda"])] = {
                     **{k: str(c[k]) for k in ("fecha", "moneda", "mercado", "simbolo", "mostrada", "hora")},
