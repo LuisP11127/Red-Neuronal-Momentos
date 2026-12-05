@@ -45,6 +45,7 @@
   table { border-collapse: collapse; width: 100%; font-size: .92rem; }
   th, td { padding: 7px 10px; border-bottom: 1px solid var(--borde); text-align: left; white-space: nowrap; }
   th { color: var(--suave); font-weight: 600; font-size: .82rem; }
+  td.en-curso { color: var(--suave); font-size: .85rem; }
   td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
   tr:last-child td { border-bottom: 0; }
   tr.llego td { background: var(--verde-fondo); }
@@ -513,6 +514,15 @@ const cierre1d = (hora) => {
   const desde = Date.parse(hora);
   return isNaN(desde) ? NaN : (Math.floor(desde / DIA) + 1) * DIA;
 };
+// La columna 1D va del precio de la lista al cierre de la vela diaria en curso (19:00 hora Lima). Con la lista a las
+// 19:30 son unas 23,5 horas; si la lista se calculó más tarde, el tramo es más corto y no se compara igual con los
+// demás: se marca con un asterisco.
+function tramo1d(hora) {
+  const fin1d = cierre1d(hora), horas = (fin1d - Date.parse(hora)) / 3600000;
+  if (isNaN(fin1d) || horas >= 23) return {fin1d, marca: "", nota: ""};
+  return {fin1d, marca: " *", nota: `Solo ${String(Math.round(horas * 10) / 10).replace(".", ",")} h: la lista se calculó a las ` +
+    `${new Date(Date.parse(hora)).toISOString().slice(11, 16)} UTC, más tarde que las 00:30 UTC de siempre.`};
+}
 async function enVivo(d, m) {
   const desde = Date.parse(d.hora);
   if (!m.precio || isNaN(desde)) return null;
@@ -531,7 +541,7 @@ async function enVivo(d, m) {
     if (dias === null && +v[2] >= ref * 1.5) dias = Math.floor((v[0] - desde) / DIA) + 1;
   }
   const actual = +velas[velas.length - 1][4];
-  const pct1d = Date.now() >= fin1d ? (cierre1dPrecio != null ? (cierre1dPrecio / ref - 1) * 100 : NaN) : (actual / ref - 1) * 100;
+  const pct1d = Date.now() >= fin1d && cierre1dPrecio != null ? (cierre1dPrecio / ref - 1) * 100 : NaN;
   return {ref, maximo, pctMax: (maximo / ref - 1) * 100, minimo, pctMin: (minimo / ref - 1) * 100, pct1d, dias, actual,
           variacion: (actual / ref - 1) * 100,
           terminado: Date.now() >= fin, diaActual: Math.min(VENTANA, Math.floor((Date.now() - desde) / DIA) + 1)};
@@ -564,7 +574,7 @@ function cierre1dBinance(m, fin1d) {
 }
 
 // Rellena, en el orden de las filas de una tabla, el precio actual (si la tabla lo tiene), la variación frente al
-// precio de la lista y la columna 1D (en vivo mientras la vela siga abierta; fija al cierre si ya cerró).
+// precio de la lista y, si la vela 1D ya cerró pero su cierre aún no está en resultados.csv, la columna 1D.
 async function ponerVariaciones(el, filas) {
   const actuales = el.querySelectorAll("td.actual"), variaciones = el.querySelectorAll("td.variacion");
   const vars1d = el.querySelectorAll("td.var1d");
@@ -579,28 +589,25 @@ async function ponerVariaciones(el, filas) {
     }
     const celda1d = vars1d[i];
     if (celda1d && !celda1d.dataset.fijo) {
-      const fin1d = cierre1d(hora);
-      if (!isNaN(fin1d) && Date.now() < fin1d) {
-        celda1d.textContent = pct(v);
-        celda1d.className = `n var1d ${clase(v)}`;
-        celda1d.title = "Vela 1D en curso (cierra a las 19:00 hora Lima)";
-      } else if (!isNaN(fin1d) && ref) {
-        const c = await cierre1dBinance(m, fin1d);
-        const v1d = !isNaN(c) ? (c / ref - 1) * 100 : NaN;
-        celda1d.textContent = pct(v1d);
-        celda1d.className = `n var1d ${clase(v1d)}`;
-        if (!isNaN(c)) celda1d.title = `Cierre 1D: ${precio(c)}`;
-      } else {
-        celda1d.textContent = "—";
-      }
+      const {fin1d, marca, nota} = tramo1d(hora);
+      const c = ref ? await cierre1dBinance(m, fin1d) : NaN;
+      const v1d = !isNaN(c) ? (c / ref - 1) * 100 : NaN;
+      celda1d.textContent = isNaN(v1d) ? "—" : pct(v1d) + marca;
+      celda1d.className = `n var1d ${clase(v1d)}`;
+      if (!isNaN(c)) celda1d.title = [`Cierre 1D: ${precio(c)}`, nota].filter(Boolean).join(". ");
     }
   }));
 }
 
+// Mientras la vela 1D siga abierta, la columna dice «en curso»: el valor sería el mismo que el de Variación.
 function celda1dHtml(d, r) {
-  const fin1d = cierre1d(d.hora);
-  const fijo = r && !isNaN(r.pct1d) && (isNaN(fin1d) || Date.now() >= fin1d);
-  return fijo ? `<td class="n var1d ${clase(r.pct1d)}" data-fijo="1">${pct(r.pct1d)}</td>` : `<td class="n var1d">…</td>`;
+  const {fin1d, marca, nota} = tramo1d(d.hora);
+  if (isNaN(fin1d)) return `<td class="n var1d" data-fijo="1">—</td>`;
+  if (Date.now() < fin1d) return `<td class="n var1d en-curso" data-fijo="1" title="La vela 1D cierra a las 19:00 hora Lima">en curso</td>`;
+  if (r && !isNaN(r.pct1d)) {
+    return `<td class="n var1d ${clase(r.pct1d)}" data-fijo="1"${nota ? ` title="${nota}"` : ""}>${pct(r.pct1d)}${marca}</td>`;
+  }
+  return `<td class="n var1d">…</td>`;
 }
 
 function resultadoTexto(r) {
@@ -668,7 +675,7 @@ function tablaCandidatas(datos, d, el) {
   const resultados = d.monedas.map((m) => resultadoGuardado(datos, d.fecha, m));
   el.innerHTML = `<div class="tabla plana"><table><thead><tr><th>#</th><th>Moneda</th><th>Listas</th><th>Puntuación</th>
     <th class="n" title="Probabilidad de caer −20 % en los 10 días sin llegar a +50 %">Riesgo</th><th>La muestra</th><th class="n" title="Precio actual frente al precio de la lista">Variación</th><th class="n" title="Desde la hora de la lista, durante 10 días">Mínimo</th>
-    <th class="n" title="Desde la hora de la lista, durante 10 días">Máximo</th><th class="n" title="Variación desde la hora de la lista hasta el cierre de esa vela 1D (en vivo mientras siga abierta)">1D</th><th>Resultado</th></tr></thead><tbody>
+    <th class="n" title="Desde la hora de la lista, durante 10 días">Máximo</th><th class="n" title="Variación desde el precio de la lista hasta el cierre de esa vela 1D (19:00 hora Lima). * = tramo más corto: la lista se calculó tarde">1D</th><th>Resultado</th></tr></thead><tbody>
     ${d.monedas.map((m, i) => {
       const r = resultados[i];
       const clases = [m.mostrar ? "mostrada" : "", r && r.dias ? "llego" : ""].filter(Boolean).join(" ");
@@ -704,7 +711,7 @@ function tablaLlegaron(datos, el) {
     <th class="n" title="Precio actual frente al precio de la lista">Variación</th>
     <th class="n" title="Desde la hora de la lista, durante 10 días">Mínimo</th>
     <th class="n" title="Desde la hora de la lista, durante 10 días">Máximo</th>
-    <th class="n" title="Variación desde la hora de la lista hasta el cierre de esa vela 1D (en vivo mientras siga abierta)">1D</th><th>Llegó en</th></tr></thead><tbody>
+    <th class="n" title="Variación desde el precio de la lista hasta el cierre de esa vela 1D (19:00 hora Lima). * = tramo más corto: la lista se calculó tarde">1D</th><th>Llegó en</th></tr></thead><tbody>
     ${filas.map(({d, m, r}, i) => `<tr data-i="${i}"${m.mostrar ? ' class="mostrada"' : ""}><td>${fechaCorta(d.fecha)}</td>
       <td>${esc(m.moneda)}${conEstrella(datos, d.fecha, m)}</td>
       <td>${m.listas.map((l) => esc(NOMBRE_LISTA[l] || l)).join(", ")}</td>
@@ -753,7 +760,7 @@ async function tablaMostradas(datos, d, el) {
     <th class="n" title="Probabilidad de caer −20 % en los 10 días sin llegar a +50 %">Riesgo</th><th class="n">Precio de la lista</th><th class="n">Precio actual</th><th class="n" title="Precio actual frente al precio de la lista">Variación</th>
     <th class="n" title="Desde la hora de la lista, durante 10 días">Mínimo</th>
     <th class="n" title="Desde la hora de la lista, durante 10 días">Máximo</th>
-    <th class="n" title="Variación desde la hora de la lista hasta el cierre de esa vela 1D (en vivo mientras siga abierta)">1D</th><th>Resultado</th></tr></thead><tbody>
+    <th class="n" title="Variación desde el precio de la lista hasta el cierre de esa vela 1D (19:00 hora Lima). * = tramo más corto: la lista se calculó tarde">1D</th><th>Resultado</th></tr></thead><tbody>
     ${mostradas.map((m, i) => {
       const r = resultados[i];
       return `<tr data-i="${i}"${r && r.dias ? ' class="llego"' : ""}>

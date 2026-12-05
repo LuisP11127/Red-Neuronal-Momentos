@@ -168,7 +168,9 @@ precio de ese momento**, no desde las 19:30, para no contar como acierto una sub
 red diera su lista: el máximo de los 10 días siguientes llega a +50 % sobre ese precio, con velas de 15
 minutos desde la primera que abre después de esa hora. Lo hace con todas las candidatas de cada lista, para
 comparar con la misma regla, y lo guarda en `predicciones/resultados.csv` (una fila por candidata, con
-`mostrada`, `hora`, `precio`, el máximo y el mínimo, `dias_hasta_50`, `dias_vistos` y `estado`). Las
+`mostrada`, `hora`, `precio`, el máximo y el mínimo, `pct_1d`, `dias_hasta_50`, `dias_vistos` y `estado`).
+`pct_1d` es la variación desde ese precio hasta el cierre de la vela diaria en curso (00:00 UTC, 19:00 hora
+Lima): con la lista a las 19:30, unas 23,5 horas después. Queda vacío hasta que esa vela cierra. Las
 etiquetas con las que se entrena la red siguen siendo las de `datos/etiquetas.csv` (19:30), porque ahí las
 señales también son de las 19:30.
 
@@ -178,8 +180,8 @@ señales también son de las 19:30.
 
 - **Hoy**
   - **Lista del día:** las 3 mejores del día, cada una con su puntuación, su riesgo de caer −20 % sin llegar, el
-    precio de la lista, el precio actual, el mínimo y el máximo desde la lista, si ya llegó a +50 % y su
-    gráfico. Debajo, «Ver todas las candidatas del día», en el orden de la red.
+    precio de la lista, el precio actual, el mínimo y el máximo desde la lista, la columna 1D, si ya llegó a
+    +50 % y su gráfico. Debajo, «Ver todas las candidatas del día», en el orden de la red.
   - **Cómo decide:** qué modelo usa, cómo se eligió y cómo acertó en los cortes del pasado y con tus listas
     reales.
   - **Entrenar la red ahora:** lanza el workflow **Entrenar** sin esperar al lunes y muestra cómo va (y cuándo se
@@ -196,11 +198,14 @@ señales también son de las 19:30.
       las candidatas** ordenadas por puntuación, con cuáles mostró, el mínimo y el máximo desde la lista y el
       resultado de cada una (de `predicciones/resultados.csv`, que se actualiza cada día). Verde si llegó a
       +50 %. Las dos tablas tienen también la **variación**: el precio actual frente al precio de la lista, que
-      la página pide a Binance al abrirse (en «Lo que mostró la red», con el precio actual al lado).
+      la página pide a Binance al abrirse (en «Lo que mostró la red», con el precio actual al lado), y la
+      columna **1D**: la variación hasta el cierre de esa vela diaria (19:00 hora Lima). Mientras la vela siga
+      abierta dice «en curso»; si la lista se calculó tarde y el tramo fue más corto que las 23,5 horas de
+      siempre, lleva un asterisco (al pasar el ratón dice cuántas horas fueron).
     - **Llegaron a +50 %**, con su número al lado: las candidatas de todos los días que llegaron a +50 % en los
       10 días siguientes a su lista (de `predicciones/resultados.csv`), de la lista más reciente a la más
-      antigua, con su puntuación, si la red la mostró, la variación, el mínimo, el máximo y en cuántos días
-      llegó. Una moneda que salió en varias listas aparece una vez por lista.
+      antigua, con su puntuación, si la red la mostró, la variación, el mínimo, el máximo, la columna 1D y en
+      cuántos días llegó. Una moneda que salió en varias listas aparece una vez por lista.
 
 En las dos pestañas:
 

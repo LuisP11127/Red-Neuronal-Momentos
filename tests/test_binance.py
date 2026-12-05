@@ -100,7 +100,17 @@ def test_451_pasa_a_la_otra_direccion():
     assert sum(url.startswith("https://www.binance.com") for url, _ in sesion.pedidas) == 1  # no se vuelve a probar
 
 
-def test_sin_api_usa_data_binance_vision():
+class Hoy2deOctubre(date):
+    @classmethod
+    def today(cls):
+        return cls(2026, 10, 2)
+
+
+def test_sin_api_usa_data_binance_vision(monkeypatch):
+    # El mes de octubre aún no tiene archivo mensual: sus días se piden uno por uno. Con la fecha fija, la prueba
+    # no depende de cuándo se ejecute (desde noviembre, octubre ya cuenta como mes con archivo mensual).
+    monkeypatch.setattr(binance, "date", Hoy2deOctubre)
+
     def caida(url, params):
         raise requests.ConnectionError("bloqueado")
 
