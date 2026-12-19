@@ -34,22 +34,37 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Los tres repositorios son públicos: se descarga solo su carpeta de seguimiento.
-      - uses: actions/checkout@v5
-        with:
-          repository: LuisP11127/Momento-A
-          path: fuentes/momento-a
-          sparse-checkout: docs/seguimiento
-      - uses: actions/checkout@v5
-        with:
-          repository: LuisP11127/Momento-B
-          path: fuentes/momento-b
-          sparse-checkout: docs/seguimiento
-      - uses: actions/checkout@v5
-        with:
-          repository: LuisP11127/Scanner-pump
-          path: fuentes/scanner-pump
-          sparse-checkout: datos/seguimiento
+      # Los tres repositorios son públicos: se descarga solo su carpeta de seguimiento. Si GitHub no responde, cada
+      # descarga se corta al minuto y se reintenta hasta 3 veces; si una fuente no llega, las demás siguen y la red
+      # calcula la lista igual (Scanner-pump no hace falta para predecir).
+      - name: Descargar las listas de seguimiento
+        id: fuentes
+        continue-on-error: true
+        shell: bash
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set +e
+          descargar() {  # repositorio, carpeta que se necesita, nombre en fuentes/
+            local repo=$1 carpeta=$2 destino=fuentes/$3
+            for intento in 1 2 3; do
+              rm -rf -- "$destino"
+              if timeout 60 git clone --quiet --depth 1 --filter=blob:none --sparse "https://github.com/$repo.git" "$destino" &&
+                 timeout 60 git -C "$destino" sparse-checkout set "$carpeta"; then
+                echo "$repo: $(find "$destino/$carpeta" -type f | wc -l) archivos"
+                return 0
+              fi
+              echo "::warning title=Descarga reintentada::$repo: falló el intento $intento"
+              sleep $((intento * 15))
+            done
+            echo "::error title=Lista sin descargar::$repo: no se pudo descargar tras 3 intentos"
+            return 1
+          }
+          fallos=0
+          descargar LuisP11127/Momento-A docs/seguimiento momento-a || fallos=$((fallos + 1))
+          descargar LuisP11127/Momento-B docs/seguimiento momento-b || fallos=$((fallos + 1))
+          descargar LuisP11127/Scanner-pump datos/seguimiento scanner-pump || fallos=$((fallos + 1))
+          exit $fallos
 
       - uses: actions/setup-python@v6
         with:
@@ -135,7 +150,11 @@ jobs:
           exit 1
 
       - name: Avisar si algo falló
-        if: steps.listas.outcome == 'failure' || steps.etiquetas.outcome == 'failure' || steps.senales.outcome == 'failure' || steps.prediccion.outcome == 'failure' || steps.aciertos.outcome == 'failure'
+        # Con always(): también avisa si el job ya había fallado antes.
+        if: >-
+          always() && (steps.fuentes.outcome == 'failure' || steps.listas.outcome == 'failure' ||
+          steps.etiquetas.outcome == 'failure' || steps.senales.outcome == 'failure' ||
+          steps.prediccion.outcome == 'failure' || steps.aciertos.outcome == 'failure')
         run: |
-          echo "::error title=Actualización incompleta::Falló la copia de alguna lista, la predicción, sus resultados, las etiquetas o las señales; revisa los pasos de arriba."
+          echo "::error title=Actualización incompleta::Falló la descarga o la copia de alguna lista, la predicción, sus resultados, las etiquetas o las señales; revisa los pasos de arriba."
           exit 1
