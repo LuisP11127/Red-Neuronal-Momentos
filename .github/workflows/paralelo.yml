@@ -1,0 +1,81 @@
+name: Paralelo
+
+# Prueba en paralelo: guarda las 3 monedas que habrían mostrado otras variantes de la red (red_momentos/paralelo.py)
+# y mide su acierto y su ganancia frente a la actual. Solo escribe en paralelo/: no cambia la lista del día, el
+# modelo ni la web.
+#   - Tras cada Diario: puntúa el día con las señales que guardó la predicción y mide los días ya cerrados.
+#   - Tras cada Entrenar (y a mano, si se marca): vuelve a entrenar las variantes con los mismos datos.
+# Para terminar la prueba basta con borrar este archivo o desactivar el workflow en Actions.
+on:
+  workflow_run:
+    workflows: ["Diario", "Entrenar"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      entrenar:
+        description: Volver a entrenar las variantes
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  # Otro grupo que el de Diario y Entrenar: en el suyo, una ejecución en espera cancelaría a otra. Las carpetas que
+  # guardan son distintas, así que basta con ponerse encima de lo que haya llegado.
+  group: paralelo
+  cancel-in-progress: false
+
+jobs:
+  paralelo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: "1"
+      PYTHONIOENCODING: utf-8
+      BRANCH: ${{ github.event_name == 'workflow_run' && 'main' || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.BRANCH }}  # tras un workflow_run, lo último que guardó
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+
+      # Antes de entrenar: el día se puntúa con los modelos que había cuando salió su lista.
+      - name: Puntuar
+        shell: bash
+        run: python -m red_momentos.paralelo puntuar | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Entrenar las variantes
+        if: >-
+          (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Entrenar' &&
+          github.event.workflow_run.conclusion == 'success') || inputs.entrenar
+        shell: bash
+        run: python -m red_momentos.paralelo entrenar | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Medir
+        shell: bash
+        run: python -m red_momentos.paralelo medir | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paralelo
+          if git diff --cached --quiet; then
+            echo "La prueba en paralelo no cambió."
+            exit 0
+          fi
+          git commit --quiet -m "Paralelo: listas y resultados de la prueba (automático)"
+          for intento in 1 2 3 4 5; do
+            if git push --quiet origin "HEAD:$BRANCH"; then exit 0; fi
+            sleep $((intento * 5))
+            git pull --quiet --rebase origin "$BRANCH"
+          done
+          echo "::error title=Prueba sin guardar::No se pudo subir tras varios intentos."
+          exit 1
