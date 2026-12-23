@@ -174,6 +174,25 @@ Lima): con la lista a las 19:30, unas 23,5 horas después. Queda vacío hasta qu
 etiquetas con las que se entrena la red siguen siendo las de `datos/etiquetas.csv` (19:30), porque ahí las
 señales también son de las 19:30.
 
+## Prueba en paralelo
+
+`red_momentos/paralelo.py` guarda cada día las 3 monedas que habrían mostrado otras variantes de la red, **sin cambiar
+la lista del día, el modelo ni la web**: solo escribe en `paralelo/`. Son dos, entrenadas también con las listas
+reconstruidas de 2021 y 2022 (`paralelo/filas-2021-2022.csv.gz`, 61.154 filas con resultado, sin libro ni métricas de
+futuros):
+
+- la misma regresión logística;
+- la media del puesto en su día de esa logística y de los árboles de gradiente.
+
+Puntúan las candidatas de cada predicción con las señales, la hora y el precio que ya guardó, y solo con modelos
+entrenados con días que habían terminado cuando salió la lista. A los 10 días se mide el acierto y la ganancia por
+operación (+50 % con stop −20 % y +30 % con stop −15 %, velas de 15 minutos, 0,2 % de coste). `paralelo/INFORME.md`
+compara las tres; hasta los 60 días cerrados no hay suficientes para decidir.
+
+En la simulación de los 6 cortes de 90 días, añadir 2021-2022 a la logística subió el acierto de 20,9 % a 22,6 % (IC 95 %
+de la diferencia: −0,1 a +3,6 puntos) y la ganancia de +1,3 % a +2,7 % por operación (+0,4 a +2,6 puntos); las listas
+reales no lo confirmaron, y por eso se prueba antes de cambiar nada.
+
 ## La web
 
 `python -m red_momentos.web sitio` genera la página (la publica el workflow **Web**). Tiene dos pestañas (recuerda la última elegida; `…/#historial` abre el historial):
@@ -233,6 +252,7 @@ Los precios, el mínimo y el máximo de los últimos 10 días y las velas los pi
 | **Diario** (`diario.yml`) | Cada día a las 00:30 UTC (19:30 hora Lima), lanzado por un Worker de Cloudflare (ver abajo); el horario de GitHub queda de respaldo. También a mano en **Actions → Diario → Run workflow**. | Copia las tres listas, da la lista de la red, mide las listas anteriores, calcula las etiquetas y las señales y guarda los cambios en `datos/` y `predicciones/`. El resumen de la ejecución trae la tabla de cuántas llegaron a +50 %. |
 | **Entrenar** (`entrenar.yml`) | Cada lunes a las 01:07 UTC, a mano y con el botón **Entrenar la red ahora** de la web. | Entrena la red y guarda `modelo/`. El informe sale en el resumen de la ejecución. |
 | **Reconstrucción** (`reconstruccion.yml`) | Solo a mano. | Rehace `datos/reconstruccion/filas.csv.gz`. La primera vez tarda unas 2-3 horas; lo descargado queda en la caché de Actions. |
+| **Paralelo** (`paralelo.yml`) | Tras cada Diario y Entrenar, y a mano. | Guarda y mide las listas de la [prueba en paralelo](#prueba-en-paralelo) en `paralelo/`; tras Entrenar, vuelve a entrenar sus variantes. |
 | **Web** (`web.yml`) | Tras cada Diario, Entrenar y Reconstrucción, cada cambio en `main` y a mano. | Publica la web en GitHub Pages. |
 | **Tests** (`tests.yml`) | En cada pull request y cambio en `main`. | Pasa las pruebas. |
 
@@ -294,6 +314,10 @@ python -m red_momentos.prediccion
 python -m red_momentos.aciertos
 # Puntuar otra vez las listas calculadas con un modelo antiguo (con umbral)
 python -m red_momentos.repuntuar
+# Prueba en paralelo: entrenar las variantes, guardar sus listas y medirlas
+python -m red_momentos.paralelo entrenar
+python -m red_momentos.paralelo puntuar
+python -m red_momentos.paralelo medir
 # Web (sitio/index.html y sitio/datos.json)
 python -m red_momentos.web sitio
 ```
