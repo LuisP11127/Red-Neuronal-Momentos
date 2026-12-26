@@ -1,0 +1,24 @@
+{
+ "fecha": "2026-12-24",
+ "hora": "2026-12-26T00:31:15Z",
+ "calculada": "2026-12-26T00:40:59Z",
+ "datos_hasta": "2026-12-10",
+ "entrenada": "2026-12-22T05:58:21Z",
+ "variantes": {
+  "actual": [
+   "GWEI",
+   "CLO",
+   "龙虾"
+  ],
+  "logistica_2021": [
+   "GWEI",
+   "我踏马来了",
+   "PLAY"
+  ],
+  "logistica_arboles_2021": [
+   "GWEI",
+   "PLAY",
+   "4"
+  ]
+ }
+}
