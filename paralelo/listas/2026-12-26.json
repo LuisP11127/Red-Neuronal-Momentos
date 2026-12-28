@@ -1,0 +1,24 @@
+{
+ "fecha": "2026-12-26",
+ "hora": "2026-12-28T00:31:28Z",
+ "calculada": "2026-12-28T00:42:36Z",
+ "datos_hasta": "2026-12-10",
+ "entrenada": "2026-12-22T05:58:21Z",
+ "variantes": {
+  "actual": [
+   "CLO",
+   "GWEI",
+   "MAGMA"
+  ],
+  "logistica_2021": [
+   "GWEI",
+   "MAGMA",
+   "CLO"
+  ],
+  "logistica_arboles_2021": [
+   "MAGMA",
+   "GWEI",
+   "龙虾"
+  ]
+ }
+}
