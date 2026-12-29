@@ -1,0 +1,24 @@
+{
+ "fecha": "2026-12-27",
+ "hora": "2026-12-29T00:31:27Z",
+ "calculada": "2026-12-29T00:41:01Z",
+ "datos_hasta": "2026-12-16",
+ "entrenada": "2026-12-28T08:02:16Z",
+ "variantes": {
+  "actual": [
+   "GWEI",
+   "CLO",
+   "FOGO"
+  ],
+  "logistica_2021": [
+   "GWEI",
+   "PLAY",
+   "FOGO"
+  ],
+  "logistica_arboles_2021": [
+   "PLAY",
+   "GWEI",
+   "BANK"
+  ]
+ }
+}
