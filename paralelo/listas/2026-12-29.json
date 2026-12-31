@@ -1,0 +1,24 @@
+{
+ "fecha": "2026-12-29",
+ "hora": "2026-12-31T00:31:27Z",
+ "calculada": "2026-12-31T00:38:20Z",
+ "datos_hasta": "2026-12-16",
+ "entrenada": "2026-12-28T08:02:16Z",
+ "variantes": {
+  "actual": [
+   "RED",
+   "ENJ",
+   "BEAT"
+  ],
+  "logistica_2021": [
+   "BEAT",
+   "PLAY",
+   "RED"
+  ],
+  "logistica_arboles_2021": [
+   "BEAT",
+   "PLAY",
+   "ACU"
+  ]
+ }
+}
