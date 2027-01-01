@@ -1,0 +1,24 @@
+{
+ "fecha": "2026-12-30",
+ "hora": "2027-01-01T00:31:34Z",
+ "calculada": "2027-01-01T00:40:03Z",
+ "datos_hasta": "2026-12-16",
+ "entrenada": "2026-12-28T08:02:16Z",
+ "variantes": {
+  "actual": [
+   "TRIA",
+   "ACU",
+   "我踏马来了"
+  ],
+  "logistica_2021": [
+   "TRIA",
+   "PLAY",
+   "我踏马来了"
+  ],
+  "logistica_arboles_2021": [
+   "TRIA",
+   "PLAY",
+   "BEAT"
+  ]
+ }
+}
