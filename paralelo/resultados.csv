@@ -8,3 +8,12 @@ fecha,variante,puesto,moneda,mercado,simbolo,hora,precio,estado,pct_maximo,pct_m
 2026-12-20,logistica_arboles_2021,1,HOME,futures,HOMEUSDT,2026-12-22T00:31:05Z,0.006299,llego,184.79,-12.30,50.00,objetivo,30.00,objetivo
 2026-12-20,logistica_arboles_2021,2,EDGE,futures,EDGEUSDT,2026-12-22T00:31:05Z,0.2328,no_llego,8.03,-14.99,1.72,plazo,1.72,plazo
 2026-12-20,logistica_arboles_2021,3,GWEI,futures,GWEIUSDT,2026-12-22T00:31:05Z,0.01163,llego,63.03,-2.24,50.00,objetivo,30.00,objetivo
+2026-12-21,actual,1,HOME,futures,HOMEUSDT,2026-12-23T00:31:11Z,0.007461,llego,140.44,-10.47,50.00,objetivo,30.00,objetivo
+2026-12-21,actual,2,ARX,futures,ARXUSDT,2026-12-23T00:31:11Z,0.2059,no_llego,10.25,-8.50,2.67,plazo,2.67,plazo
+2026-12-21,actual,3,CYS,futures,CYSUSDT,2026-12-23T00:31:11Z,0.04095,no_llego,14.92,-7.81,-3.52,plazo,-3.52,plazo
+2026-12-21,logistica_2021,1,HOME,futures,HOMEUSDT,2026-12-23T00:31:11Z,0.007461,llego,140.44,-10.47,50.00,objetivo,30.00,objetivo
+2026-12-21,logistica_2021,2,CYS,futures,CYSUSDT,2026-12-23T00:31:11Z,0.04095,no_llego,14.92,-7.81,-3.52,plazo,-3.52,plazo
+2026-12-21,logistica_2021,3,ARX,futures,ARXUSDT,2026-12-23T00:31:11Z,0.2059,no_llego,10.25,-8.50,2.67,plazo,2.67,plazo
+2026-12-21,logistica_arboles_2021,1,HOME,futures,HOMEUSDT,2026-12-23T00:31:11Z,0.007461,llego,140.44,-10.47,50.00,objetivo,30.00,objetivo
+2026-12-21,logistica_arboles_2021,2,ARX,futures,ARXUSDT,2026-12-23T00:31:11Z,0.2059,no_llego,10.25,-8.50,2.67,plazo,2.67,plazo
+2026-12-21,logistica_arboles_2021,3,EDGE,futures,EDGEUSDT,2026-12-23T00:31:11Z,0.2285,no_llego,8.01,-13.39,-2.89,plazo,-2.89,plazo
