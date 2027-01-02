@@ -1,0 +1,24 @@
+{
+ "fecha": "2026-12-31",
+ "hora": "2027-01-02T00:31:13Z",
+ "calculada": "2027-01-02T00:39:15Z",
+ "datos_hasta": "2026-12-16",
+ "entrenada": "2026-12-28T08:02:16Z",
+ "variantes": {
+  "actual": [
+   "US",
+   "AIO",
+   "PRL"
+  ],
+  "logistica_2021": [
+   "AIO",
+   "US",
+   "PLAY"
+  ],
+  "logistica_arboles_2021": [
+   "US",
+   "PLAY",
+   "PRL"
+  ]
+ }
+}
